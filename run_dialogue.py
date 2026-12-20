@@ -1,4 +1,4 @@
-"""Запуск B3 и D1–D5. Флаг --full-train включает финальную калибровку по val."""
+"""Обучение ruBERT с Biaffine и абляции моделирования истории торга."""
 
 import argparse
 from pathlib import Path
@@ -70,9 +70,28 @@ def run(exp, seed, full_train=False):
     )
 
 
+# Имена интерфейса отделены от ключей архитектур и каталогов старых запусков.
+MODEL_IDS = {
+    "biaffine-128": "B3",
+    "biaffine-pairs": "D1",
+    "biaffine-consistency": "D2",
+    "biaffine-turn-transformer": "D3",
+    "biaffine-offer-memory": "D4",
+    "biaffine-turn-transformer-memory": "D5",
+}
+
+
+def model_id(name):
+    if name in MODEL_IDS.values():
+        return name
+    if name not in MODEL_IDS:
+        raise argparse.ArgumentTypeError(f"Неизвестная модель {name!r}. Доступны {', '.join(MODEL_IDS)}")
+    return MODEL_IDS[name]
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("exp", choices=["B3", "D1", "D2", "D3", "D4", "D5"])
+    parser.add_argument("exp", type=model_id, metavar="MODEL", help=", ".join(MODEL_IDS))
     parser.add_argument(
         "--full-train", action="store_true", help="Train two epochs on train.csv and calibrate on val.csv"
     )

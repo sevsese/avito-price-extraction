@@ -9,6 +9,12 @@ from price_qa.common import NONE, Chat, calibrate
 from scripts.full_report import crossfit, folds, macro, predict, verify
 
 
+def test_model_names_preserve_checkpoint_ids():
+    assert run_dialogue.model_id("biaffine-turn-transformer-memory") == "D5"
+    for name, key in run_dialogue.MODEL_IDS.items():
+        assert run_dialogue.model_id(name) == run_dialogue.model_id(key) == key
+
+
 def chat(i, target):
     return Chat(str(i), "Goods", [dict(side=True, text="500"), dict(side=False, text="за 100")], target)
 
