@@ -28,10 +28,10 @@ python -m scripts.full_report
 
 ## Предсказание на новых диалогах
 
-Веса модели с памятью, `metrics.json` с порогами и `answer.csv` находятся в `runs/full_train/D5-s137/`. Если `metrics.json` уже существует, обучение пропускается. Чтобы применить сохранённые веса, укажите входной CSV и имя файла для ответов.
+Веса модели с памятью, `metrics.json` с порогами и `answer.csv` находятся в `runs/full_train/biaffine-turn-transformer-memory-s137/`. Если в этой папке уже есть `metrics.json`, обучение пропускается. Для предсказания со старыми весами подставьте путь к их каталогу в команду ниже.
 
 ```bash
-python predict.py runs/full_train/D5-s137 --input test.csv --output predictions.csv
+python predict.py runs/full_train/biaffine-turn-transformer-memory-s137 --input test.csv --output predictions.csv
 ```
 
 ## Варианты модели
@@ -42,7 +42,6 @@ python predict.py runs/full_train/D5-s137 --input test.csv --output predictions.
 |---|---|
 | Базовая модель | `biaffine-128` |
 | Парные примеры | `biaffine-pairs` |
-| Согласованность после нейтральной реплики | `biaffine-consistency` |
 | Трансформер по репликам | `biaffine-turn-transformer` |
 | Память предложений | `biaffine-offer-memory` |
 | Трансформер по репликам и память предложений | `biaffine-turn-transformer-memory` |
@@ -72,7 +71,7 @@ python -m scripts.compare_n1_seeds
 python -m scripts.export_joint_scores
 python -m scripts.joint_ensemble
 
-foreach ($model in 'biaffine-pairs','biaffine-consistency','biaffine-turn-transformer','biaffine-offer-memory','biaffine-turn-transformer-memory') {
+foreach ($model in 'biaffine-pairs','biaffine-turn-transformer','biaffine-offer-memory','biaffine-turn-transformer-memory') {
     python run_dialogue.py $model --seed 137
 }
 python -m scripts.compare_dialogue

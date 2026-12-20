@@ -5,6 +5,12 @@ import random
 from price_qa.common import NONE, Chat
 
 
+def dialogue_run_name(exp, seed):
+    # Keep the checkpoint ID, but never reuse runs trained with the old auxiliary loss.
+    name = "biaffine-turn-transformer-memory" if exp == "D5" else exp
+    return f"{name}-s{seed}"
+
+
 def counterfactuals(seed, n=240):
     rng = random.Random(seed)
     chats = []

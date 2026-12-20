@@ -5,11 +5,12 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from price_qa.common import finish, read_chats, split_train
-from price_qa.dialogue_data import counterfactuals
+from price_qa.dialogue_data import counterfactuals, dialogue_run_name
 
 
 def run(exp, seed, full_train=False):
-    out = Path("runs/full_train" if full_train else "runs/dst") / f"{exp}-s{seed}"
+    exp = model_id(exp)
+    out = Path("runs/full_train" if full_train else "runs/dst") / dialogue_run_name(exp, seed)
     out.mkdir(parents=True, exist_ok=True)
     if (out / "metrics.json").exists():
         print("Already complete", out)
@@ -74,7 +75,6 @@ def run(exp, seed, full_train=False):
 MODEL_IDS = {
     "biaffine-128": "B3",
     "biaffine-pairs": "D1",
-    "biaffine-consistency": "D2",
     "biaffine-turn-transformer": "D3",
     "biaffine-offer-memory": "D4",
     "biaffine-turn-transformer-memory": "D5",

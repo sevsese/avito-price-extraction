@@ -9,6 +9,7 @@ from pathlib import Path
 from statistics import mean, stdev
 
 from price_qa.common import NONE, calibrate, read_chats
+from price_qa.dialogue_data import dialogue_run_name
 
 ROOT = Path("runs/full_train")
 
@@ -91,7 +92,7 @@ def main():
     val, test = [read_chats(Path(n + ".csv")) for n in ("val", "test")]
     rows = []
     for exp in ("B3", "D1", "D5"):
-        run = ROOT / f"{exp}-s{args.seed}"
+        run = ROOT / dialogue_run_name(exp, args.seed)
         if not (run / "metrics.json").exists():
             continue
         metrics = json.loads((run / "metrics.json").read_text(encoding="utf-8"))

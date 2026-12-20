@@ -1,6 +1,5 @@
 """Dialogue ablations. Same optimizer, validation selection and decoder as B3."""
 
-import random
 from types import SimpleNamespace
 
 import torch
@@ -20,79 +19,8 @@ from price_qa.bert import (
 from price_qa.common import calibrate, write_score_rows
 
 
-def paired_collator(collate, tokenizer, args):
-    # Add a neutral buyer turn before [SEP]. Retain original span coordinates.
-    rng = random.Random(args.seed)
-    tails = [
-        tokenizer.encode("Покупатель: " + s, add_special_tokens=False)
-        for s in (
-            "Как с вами связаться?",
-            "Приеду после 18 часов.",
-            "Спасибо!",
-            "Можно завтра в 12 подъехать?",
-            "А где забирать?",
-            "Фото еще есть?",
-        )
-    ]
-
-    def paired(items):
-        tail = rng.choice(tails)
-        eligible = [
-            i
-            for i, (x, m) in enumerate(items)
-            if len(x["input_ids"]) + len(tail) <= args.max_length
-            and (m[3] or not m[4])
-            and any(t >= 0 for t in m[2])
-        ]
-        if not eligible:
-            return collate(items)
-        i = rng.choice(eligible)
-        x, m = items[i]
-        y = {}
-        turn = max(x["message_ids"]) + 1
-        for key, values in x.items():
-            fill = dict(
-                attention_mask=1,
-                token_type_ids=1,
-                speaker_ids=2,
-                turn_ids=min(turn, 31),
-                message_ids=turn,
-                vertical_ids=x["vertical_ids"][0],
-            )
-            new = tail if key == "input_ids" else [fill.get(key, 0)] * len(tail)
-            y[key] = values[:-1] + new + values[-1:]
-        return collate([*items, (y, ("pair", i, len(tail)))])
-
-    return paired
-
-
-def consistency(scores, meta, tail_len):
-    # KL over original legal spans and CLS. Extra neutral spans take probability
-    # mass only from the augmented distribution.
-    _, cls, turns, *_ = meta
-    original = list(turns[:-1])
-    aug = original + [max(turns) + 1] * tail_len
-    t = torch.tensor(aug, device=scores[0].device)
-    idx = torch.arange(len(aug), device=t.device)
-    distance = idx[None, :] - idx[:, None]
-    mask = (t[:, None] == t[None, :]) & (t[:, None] >= 0) & (distance >= 0) & (distance < 20)
-    mask[cls, cls] = True
-
-    def logits(row, n):
-        return row[:n, :n].float()[mask[:n, :n]]
-
-    p = logits(scores[0], len(original)).detach().softmax(0)
-    q = logits(scores[1], len(aug)).log_softmax(0)
-    return F.kl_div(q[: len(p)], p, reduction="sum")
-
-
 def objective(out, meta):
-    aux = getattr(out, "aux", 0.0)
-    if meta[-1][0] == "pair":
-        _, i, n = meta[-1]
-        aux = aux + 0.3 * consistency((out.scores[i], out.scores[-1]), meta[i], n)
-        meta = meta[:-1]
-    return biaffine_loss(out, meta, 20) + aux
+    return biaffine_loss(out, meta, 20) + getattr(out, "aux", 0.0)
 
 
 def train_dialogue(args, train, dev, cal, val, test):
@@ -111,8 +39,6 @@ def train_dialogue(args, train, dev, cal, val, test):
     if exp in ("D4", "D5"):
         prepare(tok, train, examples)
     batches = loader(tok, examples, args.batch_size, shuffle=True)
-    if exp in ("D2", "D5"):
-        batches.collate_fn = paired_collator(batches.collate_fn, tok, args)
 
     def score(split):
         return score_qa_split(
@@ -173,6 +99,7 @@ def train_dialogue(args, train, dev, cal, val, test):
 
 
 def build(args):
+    # D2 is only needed to load older checkpoints for prediction.
     if args.experiment in ("B3", "D1", "D2"):
         return BiaffineQA(args.checkpoint, 128)
     return HistoryQA(args.checkpoint, args.experiment)

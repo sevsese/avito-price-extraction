@@ -11,6 +11,7 @@ from types import SimpleNamespace
 
 from price_qa.candidates import MASKED
 from price_qa.common import NONE, Chat, read_chats
+from price_qa.dialogue_data import dialogue_run_name
 
 ROOT = Path("runs/dst")
 
@@ -78,7 +79,7 @@ def probe(exp, path, val, thresholds, pred):
     saved = torch.load(path / "model/mtqa.pt", map_location="cpu", weights_only=True)
     args = SimpleNamespace(
         checkpoint=saved["checkpoint"],
-        experiment=exp if exp != "D1" and exp != "B3" else "D2",
+        experiment=exp,
         batch_size=8,
         max_length=256,
         max_answer_tokens=20,
@@ -144,8 +145,9 @@ def compare(run_probe, seed):
     counts = [len(numeric_turns(c)) for c in val]
     rows, probes = [], []
     predictions = []
-    for exp in ["B3", "D1", "D2", "D3", "D4", "D5"]:
-        path = (Path("runs") if exp == "B3" else ROOT) / f"{exp}-s{seed}"
+    for exp in ["B3", "D1", "D3", "D4", "D5"]:
+        run_name = dialogue_run_name(exp, seed)
+        path = (Path("runs") if exp == "B3" else ROOT) / run_name
         if not (path / "metrics.json").exists():
             continue
         metrics = json.loads((path / "metrics.json").read_text(encoding="utf8"))
@@ -176,7 +178,7 @@ def compare(run_probe, seed):
             row[f"accuracy_{n}plus"] = round(sum(i not in wrong for i in ids) / len(ids), 5)
         print(row, flush=True)
         rows.append(row)
-        cache = ROOT / f"{exp}-s{seed}-probe.json"
+        cache = ROOT / f"{run_name}-probe.json"
         if run_probe and not cache.exists():
             result = probe(exp, path, val, metrics["thresholds"], pred)
             cache.write_text(json.dumps(result, indent=2), encoding="utf8")
