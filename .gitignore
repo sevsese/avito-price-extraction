@@ -1,0 +1,17 @@
+__pycache__/
+.deps/
+.venv/
+runs/
+.pytest_cache/
+.ruff_cache/
+.vscode/
+*.py[cod]
+*.pt
+train.csv
+val.csv
+test.csv
+submission.zip
+
+.env
+predictions.csv
+*.safetensors

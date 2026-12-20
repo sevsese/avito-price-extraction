@@ -1,0 +1,11 @@
+catboost==1.2.10
+datasets==5.2.0
+matplotlib==3.11.2
+numpy==2.5.4
+pandas==3.1.0
+pytest==9.2.0
+safetensors==0.8.0
+tokenizers==0.23.3
+torch==2.11.0+cu126
+tqdm==4.70.1
+transformers==5.22.2
